@@ -1,4 +1,6 @@
-pytesseract
-opencv-python
-Pillow
-tqdm
+pytesseract>=0.3.10
+opencv-python>=4.8
+numpy>=1.26
+Pillow>=10
+tqdm>=4.66
+customtkinter>=5.2

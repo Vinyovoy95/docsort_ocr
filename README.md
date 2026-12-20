@@ -1,72 +1,49 @@
-
-# Fiscal Document Sorter
+# DocSort OCR – Fiscal Document Sorter
 
 ## Overview
-The Fiscal Document Sorter is a Python-based tool for automatically classifying and organizing Brazilian fiscal documents from image files using Tesseract OCR. It is designed for triage and operational use, ideal for quickly sorting large numbers of files such as receipts, payment proofs, and invoices.
 
-Documents are scanned for key fiscal terms and routed to appropriate folders, helping streamline manual organization tasks.
+DocSort OCR classifies and organises images of **Brazilian fiscal documents** with Tesseract OCR. It is meant for triage: quickly sorting large numbers of files such as receipts, payment proofs and invoices.
 
-Note: Classification is keyword-based and may capture unrelated items (e.g., IDs). Manual verification is recommended.
+Each image is read with OCR and checked for fiscal terms in Portuguese. Fiscal documents are sent to a `receipts/` or `others/` folder; everything else is left where it is.
+
+Since version 2.0 it has a **graphical window** and a **ready-to-use Windows program (.exe)**. The original flow still works.
+
+> Classification is keyword-based and may also catch unrelated items (for example IDs that contain dates). Manual verification is recommended.
+
+![Window](docs/screenshot.png)
 
 ## Features
 
-- OCR text extraction using Tesseract (Portuguese language)
-- Smart sorting:
-  - Detects terms like "comprovante", "recibo", "pagamento", "transferência" and sends them to the `receipts/` folder
-  - Other fiscal content is sent to the `others/` folder
-- Recognizes common Brazilian date formats (e.g., dd/mm/yyyy, dd/mm)
-- Batch processing with parallel execution via ThreadPoolExecutor
-- Real-time progress using tqdm
-- Simple folder selection using a graphical interface (tkinter)
-- Files are moved, not copied
+- OCR text extraction with Tesseract (Portuguese language).
+- Sorting:
+  - texts with "comprovante", "recibo", "pagamento" or "transferência" go to **`receipts/`**;
+  - other fiscal content (e.g. "nota fiscal", "CNPJ:", "Total:", "R$", "PIX", dates) goes to **`others/`**;
+  - images without fiscal content stay in the source folder.
+- Recognises common Brazilian date formats (`dd/mm/yyyy`, `dd-mm-yy`, `dd/mm`).
+- Parallel processing of many images.
+- Window with folder pickers, live progress, totals and a table with the result of every file.
+- Files are **moved** by default, as in the original tool. A new option **copies** them instead and keeps the originals.
 
-## Requirements
+## Using the program (Windows)
 
-- Python: 3.10+
-- Libraries:
-  - opencv-python
-  - pillow
-  - pytesseract
-  - tqdm
+1. Install **Tesseract OCR** with the Windows installer from [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki). During installation, open *Additional language data* and tick **Portuguese**. The program finds Tesseract in `C:\Program Files\Tesseract-OCR` automatically; the bottom-right corner of the window shows whether it and the Portuguese language were found.
+2. Download or build `DocSortOCR.exe` (see [Building the .exe](#building-the-exe)) and double-click it.
+3. **Folder with the images**: the folder with the `.png`, `.jpg`, `.jpeg`, `.tiff` or `.bmp` files (sub-folders are not read).
+4. **Destination folder**: where `receipts/` and `others/` will be created.
+5. Optionally tick **Copy the files instead of moving them**.
+6. Click **Sort documents**. Use **Open destination folder** when it finishes.
 
-Install all dependencies with:
+> The `.exe` is a single file and does not need Python. Windows SmartScreen may warn the first time because the program is not digitally signed: click *More info → Run anyway*.
 
-```bash
-pip install opencv-python pillow pytesseract tqdm
-```
+### Como usar (português)
 
-Also ensure Tesseract OCR is installed and in your system PATH:
-https://github.com/tesseract-ocr/tesseract
+1. Instale o Tesseract OCR pelo instalador da UB Mannheim (link acima) e marque o idioma **Portuguese** durante a instalação.
+2. Dê dois cliques em `DocSortOCR.exe`.
+3. Em **Folder with the images**, escolha a pasta com as imagens; em **Destination folder**, a pasta onde as pastas `receipts` (comprovantes e recibos) e `others` (outros documentos fiscais) serão criadas.
+4. Se quiser manter os arquivos originais no lugar, marque **Copy the files instead of moving them**.
+5. Clique em **Sort documents**. As imagens que não são documentos fiscais ficam na pasta de origem.
 
-## Usage
-
-1. Run the script:
-   ```bash
-   python fiscal_sorter.py
-   ```
-2. Select:
-   - Source folder (containing image files)
-   - Destination folder (where organized files will be saved)
-3. Files will be scanned and sorted automatically.
-
-## How It Works
-
-The script uses Tesseract OCR to extract text from each image and searches for fiscal-related keywords in Brazilian Portuguese. Based on the content, it moves the file to either:
-
-- `receipts/`: for payment-related documents
-- `others/`: for general fiscal content
-
-A progress bar displays the processing status. Files are handled in parallel for improved performance.
-
-## Supported Formats
-
-- .jpg
-- .jpeg
-- .png
-- .bmp
-- .tiff
-
-## Example Folder Structure
+## Example folder structure
 
 ```
 destination_folder/
@@ -75,23 +52,90 @@ destination_folder/
 │   └── recibo_loja.png
 └── others/
     ├── nota_fiscal_eletronica.jpg
-    └── invoice_loja.png
+    └── cupom_loja.png
 ```
+
+If a file with the same name already exists in the destination, the new one is saved as `name (1).ext` instead of failing.
+
+## Running from the source code
+
+Requires Python 3.10 or newer and Tesseract (see above).
+
+```bash
+git clone https://github.com/Vinyovoy95/docsort_ocr.git
+cd docsort_ocr
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e .
+```
+
+- New window: `docsort-gui` (or `python -m docsort`)
+- Original flow (two folder dialogs and a summary box): `python fiscal_ocr.py` (or `docsort`)
+
+## Building the .exe
+
+On Windows, from the repository folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_exe.ps1
+```
+
+The script creates a `.venv`, installs the dependencies, runs the tests and calls PyInstaller. The result is `dist\DocSortOCR.exe` (about 80 MB). Tesseract itself is not bundled: it must be installed on the computer.
+
+To check a build without clicking anything:
+
+```powershell
+dist\DocSortOCR.exe --smoke-test                                              # opens and closes the window
+dist\DocSortOCR.exe --smoke-test --source C:\imgs --dest C:\sorted --copy     # also sorts (copying)
+```
+
+## Running the tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests replace OCR with a fake, so they do not need Tesseract.
+
+## Project structure (modular monolith)
+
+```
+src/docsort/
+├── core/rules.py         # rules only: keywords, date pattern, categories
+├── adapters/             # input and output
+│   ├── ocr.py            #   Tesseract: locate the program, read images
+│   └── files.py          #   list images, move/copy into category folders
+├── services.py           # the sorting steps (parallel), shared by both interfaces
+└── ui/
+    ├── gui.py            # graphical window (CustomTkinter)
+    ├── theme.py          # colours and shared widgets
+    └── cli.py            # original flow with folder dialogs
+```
+
+Each layer only depends on the layers below it: `ui` → `services` → `adapters` → `core`.
+
+## Changes in version 2.0
+
+- Code reorganised into the package above; the keywords and the sorting rules are unchanged.
+- New graphical window and Windows `.exe`.
+- New option to copy instead of move.
+- Tesseract is found automatically in its usual install folders.
+- Fixed: images with accented characters in their path (e.g. `São Paulo`) could not be opened and were silently skipped.
+- Fixed: one unreadable file (or a missing Tesseract) stopped the whole batch; errors are now shown per file.
+- Fixed: a file with the same name already in the destination made the run fail; it is now saved with a number.
+- The README referred to `fiscal_sorter.py`; the script is `fiscal_ocr.py`.
 
 ## Limitations
 
-- Currently optimized for Brazilian fiscal document types
-- May classify unrelated documents due to keyword-only logic
+- Optimised for Brazilian fiscal documents.
+- Keyword-only logic may classify unrelated documents.
 
-## Future Improvements
+## Future improvements
 
-- More robust classification logic
-- PDF support and integration with pdf_anomaly_detector
-- Unified interface for broader document triage
+- More robust classification logic.
+- PDF support and integration with [pdf_anomaly_detector](https://github.com/Vinyovoy95/pdf_anomaly_detector).
 
 ## License
 
 MIT License – use freely with attribution.
-
-
-MIT License – use freely with credit.
